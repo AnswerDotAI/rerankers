@@ -101,10 +101,10 @@ def receive_permutation(item, permutation, rank_start=0, rank_end=100):
 
 def make_item(
     query: str, docs: List[str]
-) -> Dict[str, Union[List[Dict[str, str]], str]]:
+) -> Dict[str, Union[List[Dict[str, Union[str, int]]], str]]:
     return {
         "query": query,
-        "hits": [{"content": doc} for doc in docs],
+        "hits": [{"content": doc, "index": i} for i, doc in enumerate(docs)],
     }
 
 
@@ -147,10 +147,10 @@ class RankGPTRanker(BaseRanker):
             item, permutation, rank_start=rank_start, rank_end=rank_end
         )
         ranked_docs = []
-        for idx, doc in enumerate(item["hits"]):
+        for idx, hit in enumerate(item["hits"]):
             ranked_docs.append(
                 Result(
-                    document=list(filter(lambda x: x.text == doc["content"], docs))[0],
+                    document=docs[hit["index"]],
                     rank=idx + 1,
                 )
             )
