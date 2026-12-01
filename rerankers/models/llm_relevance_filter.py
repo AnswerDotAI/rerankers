@@ -170,12 +170,15 @@ class LLMRelevanceFilter(BaseRanker):
         response = self._get_completion(prompt)
         print(response)
 
-        pattern = re.compile(r'<document id=(\d+)>(.*?)</document>', re.DOTALL)
-        matches = pattern.findall(response)
+        pattern = re.compile(
+            r"""<document\s+id\s*=\s*(?P<quote>["']?)(?P<id>\d+)(?P=quote)\s*>"""
+            r"(?P<content>.*?)</document>",
+            re.DOTALL,
+        )
         doc_scores = {}
-        for doc_id, content in matches:
-            ans = self._parse_response(content)
-            doc_scores[int(doc_id)] = 1.0 if ans == "RELEVANT" else 0.0
+        for match in pattern.finditer(response):
+            ans = self._parse_response(match.group("content"))
+            doc_scores[int(match.group("id"))] = 1.0 if ans == "RELEVANT" else 0.0
         
         # Preserve original order while sorting by score descending.
         scores_with_index = []
