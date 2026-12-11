@@ -109,6 +109,8 @@ class APIRanker(BaseRanker):
         metadata: Optional[List[dict]] = None,
     ) -> RankedResults:
         docs = prep_docs(docs, doc_ids, metadata)
+        if not docs:
+            return RankedResults(results=[], query=query, has_scores=True)
         payload = self._format_payload(query, docs)
         response = requests.post(self.url, headers=self.headers, data=payload)
         results = self._parse_response(response.json(), docs)
