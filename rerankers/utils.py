@@ -71,7 +71,7 @@ def prep_docs(
     metadata: Optional[List[dict]] = None,
 ):
     if isinstance(docs, Document) or (
-        isinstance(docs, List) and isinstance(docs[0], Document)
+        isinstance(docs, List) and len(docs) > 0 and isinstance(docs[0], Document)
     ):
         if isinstance(docs, Document):
             docs = [docs]
