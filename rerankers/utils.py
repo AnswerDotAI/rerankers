@@ -157,8 +157,8 @@ def prep_image_docs(
                 image_path = None
             except:
                 raise binascii.Error("Invalid image data")
-        except binascii.Error:
-            # If decode fails, treat as file path
+        except ValueError:
+            # Invalid base64 and non-ASCII paths both fall back to the filesystem.
             try:
                 image_path = doc
                 with open(doc, 'rb') as img_file:
