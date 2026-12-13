@@ -91,9 +91,13 @@ class APIRanker(BaseRanker):
         results_key = RESULTS_KEY_MAPPING.get(self.api_provider,"results")
 
         for i, r in enumerate(response[results_key] if results_key else response):
+            index = r["index"]
+            # Negative indices and booleans can silently select an unrelated document.
+            if type(index) is not int or not 0 <= index < len(docs):
+                raise ValueError(f"Invalid document index {index!r} for {len(docs)} documents")
             ranked_docs.append(
                 Result(
-                    document=docs[r["index"]],
+                    document=docs[index],
                     score=self._get_score(r),
                     rank=i + 1,
                 )
