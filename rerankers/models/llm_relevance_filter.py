@@ -85,6 +85,7 @@ class LLMRelevanceFilter(BaseRanker):
             prompt_template: Optional custom prompt template. Must include {query} and {docu_inputs} placeholders.
             temperature: Temperature for LLM sampling (default 0.0 for deterministic outputs)
             verbose: Verbosity level
+            default_label: Label used for missing documents or unparseable answers.
             **kwargs: Additional kwargs passed to the backend
         """
         super().__init__(model_name_or_path, verbose)
@@ -124,7 +125,7 @@ class LLMRelevanceFilter(BaseRanker):
     def _parse_response(self, response: str) -> str:
         """
         Parse an XML response to extract the answer from within the <answer> tags.
-        If no answer is found, defaults to "NOT_RELEVANT".
+        If no answer is found, use the configured default label.
         """
         match = re.search(r'<answer>\s*(RELEVANT|NOT_RELEVANT)\s*</answer>', response, re.IGNORECASE)
         if match:
@@ -170,17 +171,29 @@ class LLMRelevanceFilter(BaseRanker):
         response = self._get_completion(prompt)
         print(response)
 
-        pattern = re.compile(r'<document id=(\d+)>(.*?)</document>', re.DOTALL)
-        matches = pattern.findall(response)
+        pattern = re.compile(
+            r"""<document\s+id\s*=\s*(?P<quote>["']?)(?P<id>\d+)(?P=quote)\s*>"""
+            r"(?P<content>.*?)</document>",
+            re.DOTALL,
+        )
         doc_scores = {}
-        for doc_id, content in matches:
-            ans = self._parse_response(content)
-            doc_scores[int(doc_id)] = 1.0 if ans == "RELEVANT" else 0.0
+        for match in pattern.finditer(response):
+            ans = self._parse_response(match.group("content"))
+            doc_scores[int(match.group("id"))] = 1.0 if ans == "RELEVANT" else 0.0
         
+        missing_ids = [i for i in range(len(docs)) if i not in doc_scores]
+        if missing_ids:
+            warnings.warn(
+                f"Missing document IDs: {', '.join(map(str, missing_ids))}. "
+                f"Using default label {self.default_label}.",
+                stacklevel=2,
+            )
+
         # Preserve original order while sorting by score descending.
+        default_score = 1.0 if self.default_label == "RELEVANT" else 0.0
         scores_with_index = []
         for i, doc in enumerate(docs):
-            score = doc_scores.get(i, 0.0)
+            score = doc_scores.get(i, default_score)
             scores_with_index.append((score, i, doc))
             
         scores_with_index.sort(key=lambda x: (-x[0], x[1]))
