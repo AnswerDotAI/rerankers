@@ -6,12 +6,13 @@ from rerankers.models.api_rankers import APIRanker
 
 
 @pytest.mark.parametrize("index", [-1, 2, True, False, 0.0, "0", None])
-def test_invalid_result_index(index):
-    ranker = APIRanker("test", "unused", "cohere")
+@pytest.mark.parametrize("provider", ["cohere", "jina"])
+def test_invalid_result_index(index, provider):
+    ranker = APIRanker("test", "unused", provider)
     docs = [Document("first"), Document("last")]
     response = {"results": [{"index": index, "relevance_score": 0.9}]}
 
-    with pytest.raises(ValueError, match="document index"):
+    with pytest.raises(ValueError, match=rf"document index .* from {provider}\b"):
         ranker._parse_response(response, docs)
 
 

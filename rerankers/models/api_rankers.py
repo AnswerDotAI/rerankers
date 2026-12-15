@@ -94,7 +94,9 @@ class APIRanker(BaseRanker):
             index = r["index"]
             # Negative indices and booleans can silently select an unrelated document.
             if type(index) is not int or not 0 <= index < len(docs):
-                raise ValueError(f"Invalid document index {index!r} for {len(docs)} documents")
+                raise ValueError(
+                    f"Invalid document index {index!r} for {len(docs)} documents from {self.api_provider}"
+                )
             ranked_docs.append(
                 Result(
                     document=docs[index],
