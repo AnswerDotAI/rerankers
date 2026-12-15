@@ -131,7 +131,7 @@ def prep_image_docs(
     """
     # If already Document objects, handle similarly to prep_docs
     if isinstance(docs, Document) or (
-        isinstance(docs, List) and isinstance(docs[0], Document)
+        isinstance(docs, List) and docs and isinstance(docs[0], Document)
     ):
         if isinstance(docs, Document):
             docs = [docs]
