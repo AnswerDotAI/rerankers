@@ -1,14 +1,16 @@
-from typing import Union, List, Optional
+import json
+from collections import deque
+from string import Template
+from threading import Lock
+from time import monotonic, sleep
+from typing import List, Optional, Union
+
+import requests
+
+from rerankers.documents import Document
 from rerankers.models.ranker import BaseRanker
 from rerankers.results import RankedResults, Result
 from rerankers.utils import prep_docs
-from rerankers.documents import Document
-from string import Template
-
-
-import requests
-import json
-
 
 URLS = {
     "cohere": "https://api.cohere.ai/v1/rerank",
@@ -52,7 +54,26 @@ SCORE_KEY_MAPPING = {
 }
 
 class APIRanker(BaseRanker):
-    def __init__(self, model: str, api_key: str, api_provider: str, verbose: int = 1, url: str = None):
+    def __init__(
+        self,
+        model: str,
+        api_key: str,
+        api_provider: str,
+        verbose: int = 1,
+        url: Optional[str] = None,
+        max_requests_per_minute: Optional[int] = None,
+    ):
+        self._request_times = None
+        if max_requests_per_minute is not None:
+            if (
+                isinstance(max_requests_per_minute, bool)
+                or not isinstance(max_requests_per_minute, int)
+                or max_requests_per_minute < 1
+            ):
+                raise ValueError("max_requests_per_minute must be a positive integer")
+            self._request_times = deque(maxlen=max_requests_per_minute)
+            self._request_lock = Lock()
+
         self.api_provider = api_provider.lower()
         self.api_key = API_KEY_MAPPING.get(self.api_provider,Template("Bearer $api_key")).substitute(api_key=api_key)
         authorization_key = AUTHORIZATION_KEY_MAPPING.get(self.api_provider,"Authorization")
@@ -69,6 +90,23 @@ class APIRanker(BaseRanker):
             self.headers.update(api_version)
         self.url = url if url else URLS[self.api_provider]
 
+    def _wait_for_slot(self) -> None:
+        """Reserve a request in this ranker's rolling 60-second window."""
+        times = self._request_times
+        if times is None:
+            return
+
+        while True:
+            with self._request_lock:
+                now = monotonic()
+                # A full deque can evict its oldest entry once it expires.
+                if len(times) < times.maxlen or times[0] + 60 <= now:
+                    times.append(now)
+                    return
+                delay = times[0] + 60 - now
+
+            # Concurrent rank_async workers can wake up for the same slot.
+            sleep(delay)
 
     def _get_document_text(self, r: dict) -> str:
         if self.api_provider == "voyage":
@@ -110,6 +148,7 @@ class APIRanker(BaseRanker):
     ) -> RankedResults:
         docs = prep_docs(docs, doc_ids, metadata)
         payload = self._format_payload(query, docs)
+        self._wait_for_slot()
         response = requests.post(self.url, headers=self.headers, data=payload)
         results = self._parse_response(response.json(), docs)
         return RankedResults(results=results, query=query, has_scores=True)
@@ -137,6 +176,7 @@ class APIRanker(BaseRanker):
 
     def score(self, query: str, doc: str) -> float:
         payload = self._format_payload(query, [doc])
+        self._wait_for_slot()
         response = requests.post(self.url, headers=self.headers, data=payload)
         results = self._parse_response(response.json(), [doc])
         return results[0].score

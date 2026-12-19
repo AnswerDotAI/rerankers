@@ -112,6 +112,9 @@ ranker = Reranker("pinecone", api_key = API_KEY)
 # API (Jina)
 ranker = Reranker("jina", api_key = API_KEY)
 
+# Optional per-instance limit for API rerankers
+ranker = Reranker("jina", api_key=API_KEY, max_requests_per_minute=60)
+
 # API (Isaacus)
 ranker = Reranker("isaacus", api_key = API_KEY)
 
@@ -179,6 +182,8 @@ You can also use `rank_async`, which is essentially just a wrapper to turn `rank
 > results
 RankedResults(results=[Result(document=Document(text='I really like you', doc_id=1, metadata={'source': 'twitter'}), score=-2.453125, rank=1), Result(document=Document(text='I hate you', doc_id=0, metadata={'source': 'reddit'}), score=-4.14453125, rank=2)], query='I love you', has_scores=True)
 ```
+
+For API rerankers, set `max_requests_per_minute` to a positive integer to limit requests in a rolling 60-second window. Reuse the same ranker to share the limit across `rank`, `rank_async`, and `score` calls. A batch of documents counts as one request, and failed attempts count too. When the limit is reached, callers wait until a slot opens. The default (`None`) leaves requests unrestricted.
 
 All rerankers will return a `RankedResults` object, which is a Python object containing a list of `Result` objects and some other useful information, such as the original query. You can retrieve the top `k` results from it by running `top_k()`:
 
