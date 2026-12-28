@@ -50,6 +50,7 @@ dependencies = []
 
 [project.optional-dependencies]
 all = [
+    "langchain-core>=0.2.43",
     "transformers>=4.45.0",
     "torch",
     "litellm",
@@ -66,6 +67,7 @@ all = [
 ]
 transformers = ["transformers>=4.45.0", "torch", "sentencepiece", "protobuf"]
 api = ["requests"]
+langchain = ["langchain-core>=0.2.43"]
 gpt = ["litellm"]
 flashrank = ["flashrank"]
 llmlayerwise = ["transformers>=4.45.0", "torch", "sentencepiece", "protobuf", "flash-attn"]
