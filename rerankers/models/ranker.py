@@ -45,7 +45,7 @@ class BaseRanker(ABC):
             return RerankerLangChainCompressor(model=self, k=k)
         except ImportError:
             print(
-                "You need to install langchain and langchain_core to export a reranker as a LangChainCompressor!"
+                "Install langchain-core to export a reranker as a LangChainCompressor."
             )
             print(
                 'Please run `pip install "rerankers[langchain]"` to get all the required dependencies.'

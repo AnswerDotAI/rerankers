@@ -1,8 +1,7 @@
 from typing import Any, Optional, Sequence
 
-from langchain.retrievers.document_compressors.base import BaseDocumentCompressor
 from langchain_core.callbacks.manager import Callbacks
-from langchain_core.documents import Document
+from langchain_core.documents import BaseDocumentCompressor, Document
 
 
 class RerankerLangChainCompressor(BaseDocumentCompressor):
