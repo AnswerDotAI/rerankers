@@ -208,6 +208,14 @@ def Reranker(
             # Only override model_type to APIRanker if it hasn't been explicitly set
             if model_type is None:
                 model_type = "APIRanker"
+            if lang not in DEFAULTS[api_provider] and "other" not in DEFAULTS[api_provider]:
+                print(
+                    f"Model family {api_provider} does not have a default for language {lang}"
+                )
+                print(
+                    "Aborting now... Please retry with another model family or by specifying a model"
+                )
+                return None
             model_name = (
                 DEFAULTS[api_provider][lang]
                 if lang in DEFAULTS[api_provider]
