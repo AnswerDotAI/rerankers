@@ -27,6 +27,22 @@ def test_result_attributes():
     assert result.rank == 1
 
 
+@pytest.mark.parametrize("k", [-1, -10, True, 1.5, "2"])
+def test_top_k_rejects_invalid_k(k):
+    results = RankedResults(
+        results=[
+            Result(document=Document(doc_id=0, text="Doc 0"), score=0.9),
+            Result(document=Document(doc_id=1, text="Doc 1"), score=0.8),
+        ],
+        query="Test Query",
+        has_scores=True,
+    )
+    # top_k(-1) used to return all but the last result via negative slicing.
+    with pytest.raises(ValueError, match="k must be a non-negative integer"):
+        results.top_k(k)
+    assert results.top_k(0) == []
+
+
 def test_result_validation_error():
     with pytest.raises(ValueError) as excinfo:
         Result(document=Document(doc_id=2, text="Doc 2"))
