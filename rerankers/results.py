@@ -55,6 +55,10 @@ class RankedResults:
 
     def top_k(self, k: int) -> List[Result]:
         """Returns the top k results based on the score, if available, or rank."""
+        # A negative k would slice from the end (top_k(-1) returned all but
+        # the last result) instead of meaning "no results", so reject it.
+        if isinstance(k, bool) or not isinstance(k, int) or k < 0:
+            raise ValueError(f"k must be a non-negative integer, got {k!r}.")
         if self.has_scores:
             return sorted(
                 self.results,

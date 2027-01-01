@@ -56,10 +56,24 @@ except ImportError:
     pass
 
 
+def _check_parallel_length(name, values, expected: int) -> None:
+    """Reject doc_ids/metadata that do not line up with the documents.
+
+    A shorter list used to fail later with a bare IndexError, and a longer
+    one was silently truncated, which can misalign ids/metadata with docs.
+    """
+    if values is not None and len(values) != expected:
+        raise ValueError(
+            f"{name} must have the same length as docs "
+            f"({expected}), got {len(values)}."
+        )
+
+
 def make_documents(
     docs: List[str],
     doc_ids: Optional[Union[List[str], List[int]]] = None,
 ):
+    _check_parallel_length("doc_ids", doc_ids, len(docs))
     if doc_ids is None:
         doc_ids = list(range(len(docs)))
     return [Document(doc, doc_id=doc_ids[i]) for i, doc in enumerate(docs)]
@@ -70,11 +84,17 @@ def prep_docs(
     doc_ids: Optional[Union[List[str], List[int]]] = None,
     metadata: Optional[List[dict]] = None,
 ):
+    if isinstance(docs, list) and len(docs) == 0:
+        _check_parallel_length("doc_ids", doc_ids, 0)
+        _check_parallel_length("metadata", metadata, 0)
+        return []
     if isinstance(docs, Document) or (
         isinstance(docs, List) and isinstance(docs[0], Document)
     ):
         if isinstance(docs, Document):
             docs = [docs]
+        _check_parallel_length("doc_ids", doc_ids, len(docs))
+        _check_parallel_length("metadata", metadata, len(docs))
         if doc_ids is not None:
             if docs[0].doc_id is not None:
                 print(
@@ -109,6 +129,8 @@ def prep_docs(
 
     if isinstance(docs, str):
         docs = [docs]
+    _check_parallel_length("doc_ids", doc_ids, len(docs))
+    _check_parallel_length("metadata", metadata, len(docs))
     if doc_ids is None:
         doc_ids = list(range(len(docs)))
     if metadata is None:
@@ -129,6 +151,10 @@ def prep_image_docs(
     Prepare image documents for processing. Can handle base64 encoded images or file paths.
     Similar to prep_docs but specialized for image documents.
     """
+    if isinstance(docs, list) and len(docs) == 0:
+        _check_parallel_length("doc_ids", doc_ids, 0)
+        _check_parallel_length("metadata", metadata, 0)
+        return []
     # If already Document objects, handle similarly to prep_docs
     if isinstance(docs, Document) or (
         isinstance(docs, List) and isinstance(docs[0], Document)
@@ -175,6 +201,8 @@ def prep_image_docs(
         )
 
     # Handle doc_ids and metadata
+    _check_parallel_length("doc_ids", doc_ids, len(processed_docs))
+    _check_parallel_length("metadata", metadata, len(processed_docs))
     if doc_ids is None:
         doc_ids = list(range(len(processed_docs)))
     if metadata is None:
