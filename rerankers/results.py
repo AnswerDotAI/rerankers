@@ -13,14 +13,21 @@ class Result:
             raise ValueError("Either score or rank must be provided.")
 
     def __getattr__(self, item):
-        if hasattr(self.document, item):
-            return getattr(self.document, item)
-        elif item in ["document", "score", "rank"]:
-            return getattr(self, item)
-        elif item in self.document.attributes:
-            return getattr(self.document, item)
-        elif item in self.document.metadata:
-            return self.document.metadata[item]
+        if item.startswith("__") and item.endswith("__"):
+            raise AttributeError(
+                f"'{self.__class__.__name__}' object has no attribute '{item}'"
+            )
+        doc = self.__dict__.get("document")
+        if doc is None:
+            raise AttributeError(
+                f"'{self.__class__.__name__}' object has no attribute '{item}'"
+            )
+        if hasattr(doc, item):
+            return getattr(doc, item)
+        elif item in doc.attributes:
+            return getattr(doc, item)
+        elif item in doc.metadata:
+            return doc.metadata[item]
         raise AttributeError(
             f"'{self.__class__.__name__}' object has no attribute '{item}'"
         )
